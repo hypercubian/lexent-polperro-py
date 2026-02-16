@@ -1,0 +1,24 @@
+[flake8]
+max-line-length = 88
+extend-ignore = E203, W503, E501
+max-complexity = 15
+select = E,W,F,C90,B,B9,C4
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    .tox,
+    .eggs,
+    *.egg,
+    build,
+    dist
+
+# flake8-bugbear
+extend-immutable-calls = frozenset, tuple
+
+# Per-file ignores
+per-file-ignores =
+    __init__.py:F401,E402
+    tests/*:D,S101,S106
+    */conftest.py:D

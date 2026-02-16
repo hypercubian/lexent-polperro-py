@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:www.lexent.co.uk)",
+      "Bash(pip show:*)",
+      "Bash(poetry run pytest:*)",
+      "Bash(poetry run mypy:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
