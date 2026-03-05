@@ -1,5 +1,0 @@
-[bandit]
-exclude_dirs = tests
-skips = B101
-
-# B101: assert_used - allow assertions in tests
