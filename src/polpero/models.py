@@ -6,25 +6,31 @@ from dataclasses import dataclass
 from typing import Any
 
 from polpero.const import (
-    AirQualityLevel,
-    FanSpeed,
-    Mode,
+    PROP_AIR_QUALITY,
     PROP_CHILD_LOCK,
     PROP_CURRENT_HUMIDITY,
+    PROP_ERROR,
     PROP_FAN_SPEED,
-    PROP_FILTER_ALERT,
+    PROP_FILTER,
     PROP_IONISER,
     PROP_LIGHT,
     PROP_MODE,
     PROP_PM25,
     PROP_POWER,
     PROP_QUIET,
+    PROP_SWING,
     PROP_TARGET_HUMIDITY,
+    PROP_TEMP_UNIT,
     PROP_TEMPERATURE,
+    PROP_TIMER,
     PROP_TURBO,
     PROP_UVC,
     PROP_WATER_FULL,
-    classify_air_quality,
+    TEMP_OFFSET,
+    AirQuality,
+    FanSpeed,
+    Mode,
+    dwet_to_humidity,
 )
 
 
@@ -41,9 +47,7 @@ class DeviceInfo:
     version: str
 
     @classmethod
-    def from_scan_response(
-        cls, data: dict[str, Any], ip: str, port: int
-    ) -> DeviceInfo:
+    def from_scan_response(cls, data: dict[str, Any], ip: str, port: int) -> DeviceInfo:
         """Create a DeviceInfo from a Gree scan response payload."""
         return cls(
             mac=data.get("mac", ""),
@@ -64,27 +68,25 @@ class DeviceState:
     mode: Mode
     target_humidity: int
     fan_speed: FanSpeed
-    ioniser_enabled: bool
-    uvc_enabled: bool
-    child_lock: bool
-    light: bool
-    turbo: bool
-    quiet: bool
     water_full: bool
-    filter_alert: bool
+    light: bool
+    swing: bool
+    uvc_enabled: bool
+    quiet: bool
+    pm25: AirQuality
+    air_quality: AirQuality
     current_humidity: int
-    pm25: int
+    child_lock: bool
+    timer: int
+    error_code: int
+    filter_status: int
+    ioniser_enabled: bool
+    turbo: bool
     temperature: int
-
-    @property
-    def air_quality(self) -> AirQualityLevel:
-        """Classify the current PM2.5 reading."""
-        return classify_air_quality(self.pm25)
+    temp_unit_fahrenheit: bool
 
     @classmethod
-    def from_status_response(
-        cls, cols: list[str], dat: list[int]
-    ) -> DeviceState:
+    def from_status_response(cls, cols: list[str], dat: list[int]) -> DeviceState:
         """Create a DeviceState from a Gree status response.
 
         Args:
@@ -94,18 +96,23 @@ class DeviceState:
         props = dict(zip(cols, dat))
         return cls(
             power=bool(props.get(PROP_POWER, 0)),
-            mode=Mode(props.get(PROP_MODE, 1)),
-            target_humidity=props.get(PROP_TARGET_HUMIDITY, 50),
+            mode=Mode(props.get(PROP_MODE, Mode.DEHUMIDIFY)),
+            target_humidity=dwet_to_humidity(props.get(PROP_TARGET_HUMIDITY, 7)),
             fan_speed=FanSpeed(props.get(PROP_FAN_SPEED, 0)),
-            ioniser_enabled=bool(props.get(PROP_IONISER, 0)),
-            uvc_enabled=bool(props.get(PROP_UVC, 0)),
-            child_lock=bool(props.get(PROP_CHILD_LOCK, 0)),
-            light=bool(props.get(PROP_LIGHT, 0)),
-            turbo=bool(props.get(PROP_TURBO, 0)),
-            quiet=bool(props.get(PROP_QUIET, 0)),
             water_full=bool(props.get(PROP_WATER_FULL, 0)),
-            filter_alert=bool(props.get(PROP_FILTER_ALERT, 0)),
+            light=bool(props.get(PROP_LIGHT, 0)),
+            swing=bool(props.get(PROP_SWING, 0)),
+            uvc_enabled=bool(props.get(PROP_UVC, 0)),
+            quiet=props.get(PROP_QUIET, 0) == 2,
+            pm25=AirQuality(props.get(PROP_PM25, 1)),
+            air_quality=AirQuality(props.get(PROP_AIR_QUALITY, 1)),
             current_humidity=props.get(PROP_CURRENT_HUMIDITY, 0),
-            pm25=props.get(PROP_PM25, 0),
-            temperature=props.get(PROP_TEMPERATURE, 0),
+            child_lock=bool(props.get(PROP_CHILD_LOCK, 0)),
+            timer=props.get(PROP_TIMER, 0),
+            error_code=props.get(PROP_ERROR, 0),
+            filter_status=props.get(PROP_FILTER, 0),
+            ioniser_enabled=bool(props.get(PROP_IONISER, 0)),
+            turbo=bool(props.get(PROP_TURBO, 0)),
+            temperature=props.get(PROP_TEMPERATURE, TEMP_OFFSET) - TEMP_OFFSET,
+            temp_unit_fahrenheit=bool(props.get(PROP_TEMP_UNIT, 0)),
         )

@@ -9,16 +9,24 @@ from polpero.const import (
     BIND_TIMEOUT,
     COMMAND_TIMEOUT,
     DEFAULT_PORT,
-    FanSpeed,
-    Mode,
+    HUMIDITY_MAX,
+    HUMIDITY_MIN,
+    HUMIDITY_STEP,
     PROP_CHILD_LOCK,
     PROP_FAN_SPEED,
     PROP_IONISER,
     PROP_LIGHT,
     PROP_MODE,
     PROP_POWER,
+    PROP_QUIET,
+    PROP_SWING,
     PROP_TARGET_HUMIDITY,
+    PROP_TURBO,
     PROP_UVC,
+    STATUS_COLUMNS_EXTENDED,
+    FanSpeed,
+    Mode,
+    humidity_to_dwet,
 )
 from polpero.models import DeviceInfo, DeviceState
 from polpero.protocol import (
@@ -112,9 +120,7 @@ class PolperoClient:
             )
 
         self._key = inner["key"]
-        logger.info(
-            "Bound to device %s at %s", self._mac, self._host
-        )
+        logger.info("Bound to device %s at %s", self._mac, self._host)
 
     async def _discover_mac(self) -> None:
         """Discover the device MAC by sending a scan to its IP."""
@@ -133,9 +139,7 @@ class PolperoClient:
         inner = parse_response(response_data)
         mac = inner.get("mac", "")
         if not mac:
-            raise ConnectionError(
-                f"Could not discover MAC for device at {self._host}"
-            )
+            raise ConnectionError(f"Could not discover MAC for device at {self._host}")
         self._mac = mac
 
     async def disconnect(self) -> None:
@@ -148,6 +152,9 @@ class PolperoClient:
 
     async def get_state(self) -> DeviceState:
         """Read the current device state.
+
+        Queries both the official model 13805 columns and useful
+        extra properties (ioniser, turbo, temperature).
 
         Returns:
             Current DeviceState.
@@ -168,9 +175,7 @@ class PolperoClient:
         )
 
         inner = parse_response(response_data, self._key)
-        return DeviceState.from_status_response(
-            inner["cols"], inner["dat"]
-        )
+        return DeviceState.from_status_response(inner["cols"], inner["dat"])
 
     async def send_command(self, options: dict[str, int]) -> None:
         """Send a raw command to the device.
@@ -189,43 +194,55 @@ class PolperoClient:
         cmd_data = build_command_packet(self._mac, self._key, options)
         addr = (self._host, self._port)
 
-        await self._protocol.send_and_receive(
-            cmd_data, addr, timeout=COMMAND_TIMEOUT
-        )
+        await self._protocol.send_and_receive(cmd_data, addr, timeout=COMMAND_TIMEOUT)
 
     async def set_power(self, on: bool) -> None:
         """Turn the device on or off."""
         await self.send_command({PROP_POWER: int(on)})
 
     async def set_mode(self, mode: Mode) -> None:
-        """Set the operating mode."""
+        """Set the operating mode (Dmod)."""
         await self.send_command({PROP_MODE: mode.value})
 
     async def set_target_humidity(self, humidity: int) -> None:
-        """Set the target humidity (30-80%).
+        """Set the target humidity (30-80% in 5% steps).
 
         Args:
-            humidity: Target humidity percentage.
+            humidity: Target humidity percentage (must be a multiple of 5).
 
         Raises:
-            ValueError: If humidity is out of range.
+            ValueError: If humidity is out of range or not a multiple of 5.
         """
-        if not 30 <= humidity <= 80:
+        if not HUMIDITY_MIN <= humidity <= HUMIDITY_MAX:
             raise ValueError(
-                f"Target humidity must be 30-80, got {humidity}"
+                f"Target humidity must be {HUMIDITY_MIN}-{HUMIDITY_MAX},"
+                f" got {humidity}"
             )
-        await self.send_command({PROP_TARGET_HUMIDITY: humidity})
+        if humidity % HUMIDITY_STEP != 0:
+            raise ValueError(
+                f"Target humidity must be a multiple of"
+                f" {HUMIDITY_STEP}, got {humidity}"
+            )
+        await self.send_command({PROP_TARGET_HUMIDITY: humidity_to_dwet(humidity)})
 
     async def set_fan_speed(self, speed: FanSpeed) -> None:
         """Set the fan speed."""
         await self.send_command({PROP_FAN_SPEED: speed.value})
 
     async def set_uvc(self, enabled: bool) -> None:
-        """Enable or disable the UVC sterilisation light."""
+        """Enable or disable the UVC / Healthy toggle.
+
+        Note: The physical Healthy button cycles UV/ION/UV+ION sub-states,
+        but the protocol only exposes a single on/off toggle.
+        """
         await self.send_command({PROP_UVC: int(enabled)})
 
     async def set_ioniser(self, enabled: bool) -> None:
-        """Enable or disable the ioniser."""
+        """Enable or disable the ioniser.
+
+        Note: Settable via protocol but may not update the display
+        (firmware limitation on V1.2.1).
+        """
         await self.send_command({PROP_IONISER: int(enabled)})
 
     async def set_child_lock(self, enabled: bool) -> None:
@@ -236,9 +253,22 @@ class PolperoClient:
         """Enable or disable the display light."""
         await self.send_command({PROP_LIGHT: int(enabled)})
 
+    async def set_swing(self, enabled: bool) -> None:
+        """Enable or disable the swing louver."""
+        await self.send_command({PROP_SWING: int(enabled)})
+
+    async def set_quiet(self, enabled: bool) -> None:
+        """Enable or disable quiet/mute mode.
+
+        The device uses 0=off, 2=on for the Quiet property.
+        """
+        await self.send_command({PROP_QUIET: 2 if enabled else 0})
+
+    async def set_turbo(self, enabled: bool) -> None:
+        """Enable or disable turbo mode."""
+        await self.send_command({PROP_TURBO: int(enabled)})
+
     def _ensure_connected(self) -> None:
         """Raise if the client is not connected."""
         if self._key is None or self._protocol is None:
-            raise RuntimeError(
-                "Not connected. Call connect() first."
-            )
+            raise RuntimeError("Not connected. Call connect() first.")

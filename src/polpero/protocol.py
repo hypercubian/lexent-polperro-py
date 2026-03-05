@@ -7,7 +7,7 @@ import json
 import logging
 from typing import Any
 
-from polpero.const import DEFAULT_PORT, GENERIC_KEY, STATUS_COLUMNS
+from polpero.const import DEFAULT_PORT, GENERIC_KEY, STATUS_COLUMNS_EXTENDED
 from polpero.crypto import decrypt, encrypt
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ def build_status_packet(mac: str, key: str) -> bytes:
         mac: The device MAC address.
         key: The device-specific encryption key.
     """
-    inner = json.dumps({"t": "status", "cols": STATUS_COLUMNS, "mac": mac})
+    inner = json.dumps({"t": "status", "cols": STATUS_COLUMNS_EXTENDED, "mac": mac})
     pack = encrypt(inner, key)
     outer = json.dumps(
         {
@@ -62,9 +62,7 @@ def build_status_packet(mac: str, key: str) -> bytes:
     return outer.encode("utf-8")
 
 
-def build_command_packet(
-    mac: str, key: str, options: dict[str, int]
-) -> bytes:
+def build_command_packet(mac: str, key: str, options: dict[str, int]) -> bytes:
     """Build a command packet to set device properties.
 
     Args:
@@ -116,18 +114,14 @@ class GreeProtocol(asyncio.DatagramProtocol):
 
     def __init__(self) -> None:
         self.transport: asyncio.DatagramTransport | None = None
-        self._response_future: asyncio.Future[
-            tuple[bytes, tuple[str, int]]
-        ] | None = None
+        self._response_future: asyncio.Future[tuple[bytes, tuple[str, int]]] | None = (
+            None
+        )
 
-    def connection_made(
-        self, transport: asyncio.BaseTransport
-    ) -> None:
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self.transport = transport  # type: ignore[assignment]
 
-    def datagram_received(
-        self, data: bytes, addr: tuple[str, int]
-    ) -> None:
+    def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         """Handle incoming UDP datagrams."""
         logger.debug("Received %d bytes from %s", len(data), addr)
         if self._response_future and not self._response_future.done():
@@ -168,9 +162,7 @@ class GreeProtocol(asyncio.DatagramProtocol):
         self.transport.sendto(data, addr)
 
         try:
-            return await asyncio.wait_for(
-                self._response_future, timeout=timeout
-            )
+            return await asyncio.wait_for(self._response_future, timeout=timeout)
         finally:
             self._response_future = None
 

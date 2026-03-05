@@ -48,19 +48,13 @@ async def discover_devices(
                 outer = json.loads(data.decode("utf-8"))
                 if outer.get("t") == "dev":
                     # Some devices send unencrypted scan responses
-                    devices.append(
-                        DeviceInfo.from_scan_response(outer, ip, port)
-                    )
+                    devices.append(DeviceInfo.from_scan_response(outer, ip, port))
                 elif "pack" in outer:
                     inner_json = decrypt(outer["pack"], GENERIC_KEY)
                     inner = json.loads(inner_json)
-                    devices.append(
-                        DeviceInfo.from_scan_response(inner, ip, port)
-                    )
+                    devices.append(DeviceInfo.from_scan_response(inner, ip, port))
             except (json.JSONDecodeError, KeyError, ValueError):
-                logger.warning(
-                    "Failed to parse scan response from %s", ip
-                )
+                logger.warning("Failed to parse scan response from %s", ip)
                 continue
 
         return devices
