@@ -40,8 +40,6 @@ class TestDiscoveryParsing:
         from polpero.crypto import decrypt
 
         decrypted = json.loads(decrypt(encrypted, GENERIC_KEY))
-        info = DeviceInfo.from_scan_response(
-            decrypted, "10.0.0.5", 7000
-        )
+        info = DeviceInfo.from_scan_response(decrypted, "10.0.0.5", 7000)
         assert info.mac == "112233445566"
         assert info.brand == "gree"

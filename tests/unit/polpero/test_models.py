@@ -1,21 +1,33 @@
 """Tests for data models."""
 
+import pytest
+
 from polpero.const import (
-    AirQualityLevel,
-    FanSpeed,
-    Mode,
+    PROP_AIR_QUALITY,
+    PROP_CHILD_LOCK,
     PROP_CURRENT_HUMIDITY,
+    PROP_ERROR,
     PROP_FAN_SPEED,
-    PROP_FILTER_ALERT,
+    PROP_FILTER,
     PROP_IONISER,
+    PROP_LIGHT,
     PROP_MODE,
     PROP_PM25,
     PROP_POWER,
+    PROP_QUIET,
+    PROP_SWING,
     PROP_TARGET_HUMIDITY,
+    PROP_TEMP_UNIT,
     PROP_TEMPERATURE,
+    PROP_TIMER,
+    PROP_TURBO,
     PROP_UVC,
     PROP_WATER_FULL,
-    classify_air_quality,
+    AirQuality,
+    FanSpeed,
+    Mode,
+    dwet_to_humidity,
+    humidity_to_dwet,
 )
 from polpero.models import DeviceInfo, DeviceState
 
@@ -46,66 +58,116 @@ class TestDeviceInfo:
 
 
 class TestDeviceState:
-    def test_from_status_response(self) -> None:
+    def test_from_status_response_full(self) -> None:
+        """Test with all official + extra columns matching real device."""
         cols = [
             PROP_POWER,
             PROP_MODE,
             PROP_TARGET_HUMIDITY,
             PROP_FAN_SPEED,
-            PROP_IONISER,
-            PROP_UVC,
-            PROP_CURRENT_HUMIDITY,
-            PROP_PM25,
-            PROP_TEMPERATURE,
             PROP_WATER_FULL,
-            PROP_FILTER_ALERT,
+            PROP_LIGHT,
+            PROP_SWING,
+            PROP_UVC,
+            PROP_QUIET,
+            PROP_PM25,
+            PROP_AIR_QUALITY,
+            PROP_CURRENT_HUMIDITY,
+            PROP_CHILD_LOCK,
+            PROP_TIMER,
+            PROP_ERROR,
+            PROP_FILTER,
+            PROP_IONISER,
+            PROP_TURBO,
+            PROP_TEMPERATURE,
+            PROP_TEMP_UNIT,
         ]
-        dat = [1, 4, 55, 3, 1, 0, 62, 8, 22, 0, 1]
+        # Realistic values from real device:
+        # Dmod=5 (Laundry), Dwet=7 (50%), WdSpd=5 (High), Quiet=2 (on),
+        # PM2P5=1, airQlt=1, DwatSen=39, TemSen=62 (22C), TemUn=0 (Celsius)
+        dat = [1, 5, 7, 5, 0, 1, 1, 1, 2, 1, 1, 39, 0, 0, 0, 1, 0, 0, 62, 0]
 
         state = DeviceState.from_status_response(cols, dat)
         assert state.power is True
         assert state.mode == Mode.LAUNDRY
-        assert state.target_humidity == 55
+        assert state.target_humidity == 50
         assert state.fan_speed == FanSpeed.HIGH
-        assert state.ioniser_enabled is True
-        assert state.uvc_enabled is False
-        assert state.current_humidity == 62
-        assert state.pm25 == 8
-        assert state.temperature == 22
         assert state.water_full is False
-        assert state.filter_alert is True
+        assert state.light is True
+        assert state.swing is True
+        assert state.uvc_enabled is True
+        assert state.quiet is True
+        assert state.pm25 == AirQuality.EXCELLENT
+        assert state.air_quality == AirQuality.EXCELLENT
+        assert state.current_humidity == 39
+        assert state.child_lock is False
+        assert state.timer == 0
+        assert state.error_code == 0
+        assert state.filter_status == 1
+        assert state.ioniser_enabled is False
+        assert state.turbo is False
+        assert state.temperature == 22
+        assert state.temp_unit_fahrenheit is False
 
-    def test_air_quality_property(self) -> None:
-        cols = [PROP_PM25]
-        dat = [10]
+    def test_dwet_encoding_all_steps(self) -> None:
+        """Verify Dwet 3-13 maps to 30-80% in 5% steps."""
+        expected = {
+            3: 30,
+            4: 35,
+            5: 40,
+            6: 45,
+            7: 50,
+            8: 55,
+            9: 60,
+            10: 65,
+            11: 70,
+            12: 75,
+            13: 80,
+        }
+        for dwet, humidity in expected.items():
+            cols = [PROP_TARGET_HUMIDITY]
+            dat = [dwet]
+            state = DeviceState.from_status_response(cols, dat)
+            assert state.target_humidity == humidity
+
+    def test_quiet_off_when_zero(self) -> None:
+        cols = [PROP_QUIET]
+        dat = [0]
         state = DeviceState.from_status_response(cols, dat)
-        assert state.air_quality == AirQualityLevel.EXCELLENT
+        assert state.quiet is False
+
+    def test_quiet_on_when_two(self) -> None:
+        cols = [PROP_QUIET]
+        dat = [2]
+        state = DeviceState.from_status_response(cols, dat)
+        assert state.quiet is True
+
+    def test_temperature_offset(self) -> None:
+        cols = [PROP_TEMPERATURE]
+        dat = [63]
+        state = DeviceState.from_status_response(cols, dat)
+        assert state.temperature == 23
 
     def test_defaults_when_cols_missing(self) -> None:
         state = DeviceState.from_status_response([], [])
         assert state.power is False
-        assert state.mode == Mode.AUTO
+        assert state.mode == Mode.DEHUMIDIFY
         assert state.target_humidity == 50
         assert state.fan_speed == FanSpeed.AUTO
+        assert state.temperature == 0
 
 
-class TestClassifyAirQuality:
-    def test_excellent(self) -> None:
-        assert classify_air_quality(0) == AirQualityLevel.EXCELLENT
-        assert classify_air_quality(12) == AirQualityLevel.EXCELLENT
+class TestDwetConversion:
+    def test_dwet_to_humidity(self) -> None:
+        assert dwet_to_humidity(3) == 30
+        assert dwet_to_humidity(7) == 50
+        assert dwet_to_humidity(13) == 80
 
-    def test_good(self) -> None:
-        assert classify_air_quality(13) == AirQualityLevel.GOOD
-        assert classify_air_quality(35) == AirQualityLevel.GOOD
+    def test_humidity_to_dwet(self) -> None:
+        assert humidity_to_dwet(30) == 3
+        assert humidity_to_dwet(50) == 7
+        assert humidity_to_dwet(80) == 13
 
-    def test_moderate(self) -> None:
-        assert classify_air_quality(36) == AirQualityLevel.MODERATE
-        assert classify_air_quality(55) == AirQualityLevel.MODERATE
-
-    def test_poor(self) -> None:
-        assert classify_air_quality(56) == AirQualityLevel.POOR
-        assert classify_air_quality(150) == AirQualityLevel.POOR
-
-    def test_very_poor(self) -> None:
-        assert classify_air_quality(151) == AirQualityLevel.VERY_POOR
-        assert classify_air_quality(999) == AirQualityLevel.VERY_POOR
+    def test_roundtrip(self) -> None:
+        for pct in range(30, 85, 5):
+            assert dwet_to_humidity(humidity_to_dwet(pct)) == pct

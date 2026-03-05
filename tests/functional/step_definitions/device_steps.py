@@ -30,9 +30,7 @@ def set_humidity(client: PolperoClient, value: int) -> Exception | None:
     try:
         import asyncio
 
-        asyncio.get_event_loop().run_until_complete(
-            client.set_target_humidity(value)
-        )
+        asyncio.get_event_loop().run_until_complete(client.set_target_humidity(value))
         return None
     except (ValueError, RuntimeError) as exc:
         return exc

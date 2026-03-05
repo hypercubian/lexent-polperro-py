@@ -32,7 +32,7 @@ class TestRealDevice:
     async def test_get_state(self, client) -> None:
         state = await client.get_state()
         assert 0 <= state.current_humidity <= 100
-        assert 0 <= state.pm25 <= 999
+        assert -10 <= state.temperature <= 50
 
     async def test_power_toggle(self, client) -> None:
         state = await client.get_state()
