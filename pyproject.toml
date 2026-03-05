@@ -3,7 +3,7 @@ requires = ["poetry-core>=1.0.0"]
 build-backend = "poetry.core.masonry.api"
 
 [project]
-name = "polpero"
+name = "polperro"
 description = "Python client for the Lexent Polperro 30L dehumidifier/air purifier (Gree WiFi protocol)"
 version = "0.1.0"
 authors = []
@@ -14,12 +14,12 @@ dependencies = [
 ]
 
 [tool.poetry]
-name = "polpero"
+name = "polperro"
 version = "0.1.0"
 description = "Python client for the Lexent Polperro 30L dehumidifier/air purifier (Gree WiFi protocol)"
 authors = []
 packages = [
-    { include = "polpero", from = "src" },
+    { include = "polperro", from = "src" },
 ]
 
 [tool.poetry.dependencies]

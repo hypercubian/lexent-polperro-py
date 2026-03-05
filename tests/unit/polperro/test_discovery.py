@@ -2,9 +2,9 @@
 
 import json
 
-from polpero.const import GENERIC_KEY
-from polpero.crypto import encrypt
-from polpero.models import DeviceInfo
+from polperro.const import GENERIC_KEY
+from polperro.crypto import encrypt
+from polperro.models import DeviceInfo
 
 
 class TestDiscoveryParsing:
@@ -37,7 +37,7 @@ class TestDiscoveryParsing:
         encrypted = encrypt(json.dumps(inner), GENERIC_KEY)
 
         # In real flow, discovery.py would decrypt this
-        from polpero.crypto import decrypt
+        from polperro.crypto import decrypt
 
         decrypted = json.loads(decrypt(encrypted, GENERIC_KEY))
         info = DeviceInfo.from_scan_response(decrypted, "10.0.0.5", 7000)

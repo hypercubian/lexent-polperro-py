@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-`polpero` is a Python async client library for the **Lexent Polperro 30L dehumidifier/air purifier** (Gree model ID 13805). It communicates over the local network using the **Gree WiFi protocol** — AES-128-ECB encrypted JSON payloads over UDP (port 7000).
+`polperro` is a Python async client library for the **Lexent Polperro 30L dehumidifier/air purifier** (Gree model ID 13805). It communicates over the local network using the **Gree WiFi protocol** — AES-128-ECB encrypted JSON payloads over UDP (port 7000).
 
 Real device: MAC `502cc626e9a5`, IP `192.168.2.8:7000`, firmware V1.2.1.
 
@@ -18,11 +18,11 @@ poetry install
 poetry run pytest tests/unit/ -x
 
 # Run a single test file or class
-poetry run pytest tests/unit/polpero/test_models.py -x
-poetry run pytest tests/unit/polpero/test_client.py::TestPolperoClientValidation -x
+poetry run pytest tests/unit/polperro/test_models.py -x
+poetry run pytest tests/unit/polperro/test_client.py::TestPolperroClientValidation -x
 
 # Run integration tests (requires real device on network)
-POLPERO_HOST=192.168.2.8 poetry run pytest tests/integration/ -m integration
+POLPERRO_HOST=192.168.2.8 poetry run pytest tests/integration/ -m integration
 
 # Linting & formatting
 poetry run black src/ tests/
@@ -39,7 +39,7 @@ poetry run pre-commit run --all-files
 ## Architecture
 
 ```
-PolperoClient (client.py)        ← High-level async API: connect/bind, get_state, set_*
+PolperroClient (client.py)        ← High-level async API: connect/bind, get_state, set_*
     ↓
 protocol.py                      ← Gree UDP packet builders + GreeProtocol (asyncio.DatagramProtocol)
     ↓
@@ -48,7 +48,7 @@ crypto.py                        ← AES-128-ECB encrypt/decrypt (pycryptodome)
 const.py                         ← Protocol constants, PROP_* mappings, enums (Mode, FanSpeed)
 ```
 
-**Connection lifecycle:** `discover_devices()` broadcasts a UDP scan → devices respond → `PolperoClient.connect()` sends a bind request encrypted with `GENERIC_KEY` → device returns a device-specific key → all subsequent status/command packets use that key.
+**Connection lifecycle:** `discover_devices()` broadcasts a UDP scan → devices respond → `PolperroClient.connect()` sends a bind request encrypted with `GENERIC_KEY` → device returns a device-specific key → all subsequent status/command packets use that key.
 
 **models.py** contains frozen dataclasses (`DeviceInfo`, `DeviceState`) that parse raw Gree protocol responses (cols/dat arrays) into typed Python objects.
 
@@ -80,6 +80,6 @@ See `docs/device-mapping.md` for the complete property reference, including:
 ## Test Structure
 
 - `tests/unit/` — Pure logic tests (models, protocol packets, crypto), no network
-- `tests/integration/` — Requires a real device on the network (`POLPERO_HOST` env var)
+- `tests/integration/` — Requires a real device on the network (`POLPERRO_HOST` env var)
 - `tests/functional/` — BDD scenarios with pytest-bdd (feature files in `features/`, step definitions in `step_definitions/`)
 - Markers: `functional`, `bdd`, `integration`, `slow`

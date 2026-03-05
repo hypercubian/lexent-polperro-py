@@ -12,17 +12,17 @@ pytestmark = [pytest.mark.slow, pytest.mark.integration]
 async def client():
     """Create a connected client to a real device.
 
-    Set POLPERO_HOST env var to the device IP.
+    Set POLPERRO_HOST env var to the device IP.
     """
     import os
 
-    from polpero.client import PolperoClient
+    from polperro.client import PolperroClient
 
-    host = os.environ.get("POLPERO_HOST")
+    host = os.environ.get("POLPERRO_HOST")
     if not host:
-        pytest.skip("POLPERO_HOST not set — no real device available")
+        pytest.skip("POLPERRO_HOST not set — no real device available")
 
-    client = PolperoClient(host=host)
+    client = PolperroClient(host=host)
     await client.connect()
     yield client
     await client.disconnect()

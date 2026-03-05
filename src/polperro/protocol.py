@@ -7,8 +7,8 @@ import json
 import logging
 from typing import Any
 
-from polpero.const import DEFAULT_PORT, GENERIC_KEY, STATUS_COLUMNS_EXTENDED
-from polpero.crypto import decrypt, encrypt
+from polperro.const import DEFAULT_PORT, GENERIC_KEY, STATUS_COLUMNS_EXTENDED
+from polperro.crypto import decrypt, encrypt
 
 logger = logging.getLogger(__name__)
 

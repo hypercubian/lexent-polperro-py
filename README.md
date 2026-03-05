@@ -1,4 +1,4 @@
-# polpero
+# polperro
 
 Python client for the Lexent Polperro 30L dehumidifier/air purifier.
 

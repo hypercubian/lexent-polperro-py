@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from polpero.const import (
+from polperro.const import (
     PROP_AIR_QUALITY,
     PROP_CHILD_LOCK,
     PROP_CURRENT_HUMIDITY,

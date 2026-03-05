@@ -3,8 +3,8 @@
 import pytest
 from pytest_bdd import given, parsers, scenario, then, when
 
-from polpero.client import PolperoClient
-from polpero.const import Mode
+from polperro.client import PolperroClient
+from polperro.const import Mode
 
 pytestmark = [pytest.mark.functional, pytest.mark.bdd]
 
@@ -18,15 +18,15 @@ def test_invalid_humidity_rejected() -> None:
 
 
 @given("a Polperro client", target_fixture="client")
-def polpero_client() -> PolperoClient:
-    return PolperoClient(host="192.168.1.100")
+def polperro_client() -> PolperroClient:
+    return PolperroClient(host="192.168.1.100")
 
 
 @when(
     parsers.parse("I set the target humidity to {value:d}"),
     target_fixture="command_error",
 )
-def set_humidity(client: PolperoClient, value: int) -> Exception | None:
+def set_humidity(client: PolperroClient, value: int) -> Exception | None:
     try:
         import asyncio
 

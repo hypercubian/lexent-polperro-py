@@ -6,10 +6,10 @@ import asyncio
 import json
 import logging
 
-from polpero.const import DEFAULT_PORT, DISCOVERY_TIMEOUT, GENERIC_KEY
-from polpero.crypto import decrypt
-from polpero.models import DeviceInfo
-from polpero.protocol import GreeProtocol, build_scan_packet
+from polperro.const import DEFAULT_PORT, DISCOVERY_TIMEOUT, GENERIC_KEY
+from polperro.crypto import decrypt
+from polperro.models import DeviceInfo
+from polperro.protocol import GreeProtocol, build_scan_packet
 
 logger = logging.getLogger(__name__)
 

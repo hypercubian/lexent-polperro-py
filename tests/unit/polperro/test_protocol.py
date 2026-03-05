@@ -2,9 +2,9 @@
 
 import json
 
-from polpero.const import GENERIC_KEY, STATUS_COLUMNS_EXTENDED
-from polpero.crypto import decrypt, encrypt
-from polpero.protocol import (
+from polperro.const import GENERIC_KEY, STATUS_COLUMNS_EXTENDED
+from polperro.crypto import decrypt, encrypt
+from polperro.protocol import (
     build_bind_packet,
     build_command_packet,
     build_scan_packet,

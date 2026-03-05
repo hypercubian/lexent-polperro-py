@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from polpero.const import (
+from polperro.const import (
     BIND_TIMEOUT,
     COMMAND_TIMEOUT,
     DEFAULT_PORT,
@@ -28,8 +28,8 @@ from polpero.const import (
     Mode,
     humidity_to_dwet,
 )
-from polpero.models import DeviceInfo, DeviceState
-from polpero.protocol import (
+from polperro.models import DeviceInfo, DeviceState
+from polperro.protocol import (
     GreeProtocol,
     build_bind_packet,
     build_command_packet,
@@ -40,12 +40,12 @@ from polpero.protocol import (
 logger = logging.getLogger(__name__)
 
 
-class PolperoClient:
+class PolperroClient:
     """Async client for controlling a Polperro dehumidifier.
 
     Usage::
 
-        client = PolperoClient(host="192.168.1.100")
+        client = PolperroClient(host="192.168.1.100")
         await client.connect()
         state = await client.get_state()
         await client.set_power(True)
@@ -81,7 +81,7 @@ class PolperoClient:
         return self._key is not None
 
     @classmethod
-    def from_device_info(cls, info: DeviceInfo) -> PolperoClient:
+    def from_device_info(cls, info: DeviceInfo) -> PolperroClient:
         """Create a client from a discovered DeviceInfo."""
         return cls(host=info.ip, port=info.port, mac=info.mac)
 
@@ -124,7 +124,7 @@ class PolperoClient:
 
     async def _discover_mac(self) -> None:
         """Discover the device MAC by sending a scan to its IP."""
-        from polpero.protocol import build_scan_packet
+        from polperro.protocol import build_scan_packet
 
         if self._protocol is None:
             raise RuntimeError("Protocol not initialized")

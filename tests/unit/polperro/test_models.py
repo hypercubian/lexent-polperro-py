@@ -2,7 +2,7 @@
 
 import pytest
 
-from polpero.const import (
+from polperro.const import (
     PROP_AIR_QUALITY,
     PROP_CHILD_LOCK,
     PROP_CURRENT_HUMIDITY,
@@ -29,7 +29,7 @@ from polpero.const import (
     dwet_to_humidity,
     humidity_to_dwet,
 )
-from polpero.models import DeviceInfo, DeviceState
+from polperro.models import DeviceInfo, DeviceState
 
 
 class TestDeviceInfo:

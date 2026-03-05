@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from polpero.const import GENERIC_KEY
-from polpero.crypto import decrypt, encrypt
+from polperro.const import GENERIC_KEY
+from polperro.crypto import decrypt, encrypt
 
 
 class TestEncryptDecrypt:
