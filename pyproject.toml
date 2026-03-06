@@ -7,6 +7,7 @@ name = "polperro"
 description = "Python client for the Lexent Polperro 30L dehumidifier/air purifier (Gree WiFi protocol)"
 version = "0.1.0"
 authors = []
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12,<4.0"
 dependencies = [
